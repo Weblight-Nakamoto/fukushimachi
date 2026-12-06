@@ -75,7 +75,7 @@ const badgeClass = computed(() => {
 
   if (c === "求人情報") return "is-jobs";
   if (c === "特集") return "is-event";
-  if (c === "施設から") return "is-facility";
+  if (["施設から", "施設・自治体", "事業者・自治体から"].includes(c)) return "is-facility";
   if (c === "事務局から") return "is-office";
   return "is-default";
 });

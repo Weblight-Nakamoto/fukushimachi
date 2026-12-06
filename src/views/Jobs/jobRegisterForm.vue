@@ -247,7 +247,7 @@
                   <!-- 給与 -->
                   <div class="sec-title">給与について（半角数字記号）</div>
                   <div class="form-item">
-                    <label>基本給<span class="opendata">公開</span></label>
+                    <label>給与<span class="opendata">公開</span></label>
                     <div class="radio-items">
                       <label class="radio-item">
                         <input
@@ -265,11 +265,12 @@
                           value="monthly"
                           v-model="form.base_salary_type"
                         />
-                        月給
+                        月額
                       </label>
                     </div>
                   </div>
                   <div class="form-item">
+                    <p class="salary-note">※処遇改善手当以外の全ての手当を含む金額を入力ください。</p>
                     <div class="flex" style="gap: 12px; align-items: center">
                       <!-- <input type="text" inputmode="numeric" placeholder="例）160,000" v-model="form.base_salary_min" style="max-width:220px;" /> -->
                       <input
@@ -307,6 +308,7 @@
                       />
                       <span>円</span>
                     </div>
+                    <p class="salary-note">※処遇改善手当は月額で算出した金額を入力ください。</p>
                   </div>
                   <div class="form-item">
                     <label>昇給</label>
@@ -776,9 +778,9 @@
                       </div>
                       <div class="conf-item">
                         <div class="employer_base_salary">
-                          <span class="label-name">基本給</span>
+                          <span class="label-name">給与</span>
                           <span class="conf-result">
-                            {{ confirm.base_salary_type === "monthly" ? "月給" : "時給" }}
+                            {{ confirm.base_salary_type === "monthly" ? "月額" : "時給" }}
                             {{ yen(confirm.base_salary_min) }} ～ {{ yen(confirm.base_salary_max) }}
                           </span>
                         </div>
@@ -1977,6 +1979,18 @@ const saveDraftFromConfirm = async () => {
 </script>
 
 <style scoped>
+.salary-note {
+  display: block;
+  padding: 0;
+  margin: 12px 0;
+  border: none;
+  background: transparent;
+  color: #c62828;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
 .text-note {
   font-size: 0.875rem;
   margin-bottom: 1rem;

@@ -49,3 +49,5 @@ pnpm-debug.log*
 # Optional: local dev certs (if used)
 *.pem
 *.key
+
+/fukushimachi-release-*.zip

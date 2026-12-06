@@ -39,6 +39,7 @@
 import { ref, onMounted, watch, computed } from "vue";
 import { http } from "@/api/http";
 import AnnouncementItem from "@/components/news/AnnouncementItem.vue";
+import { isFacilityAnnouncement, displayAnnouncementCategory } from "@/utils/announcementCategory";
 import { useRouter } from "vue-router";
 
 const router = useRouter();
@@ -66,7 +67,7 @@ const props = defineProps({
 const TABS = [
   { slug: "all", label: "すべて" },
   { slug: "jobs", label: "求人情報" },
-  { slug: "facility", label: "施設から" },
+  { slug: "facility", label: "施設・自治体" },
   { slug: "event", label: "　特集　" },
   { slug: "office", label: "事務局から" },
   // { slug: 'event',   label: '事務局から' },
@@ -157,7 +158,7 @@ async function fetchAnnouncements(slug) {
     const s = (a.category_slug || a.category?.slug || "").trim().toLowerCase();
     if (slug === "event") return name === "特集" || s === "event";
     if (slug === "office") return name === "事務局から" || s === "office";
-    if (slug === "facility") return name === "施設から" || s === "facility";
+    if (slug === "facility") return isFacilityAnnouncement(a);
     return true;
   });
 
@@ -174,7 +175,7 @@ async function fetchAnnouncements(slug) {
         "updated_at",
         "updatedAt",
       ]),
-      cats: a.category_name || a.category?.name || "お知らせ",
+      cats: displayAnnouncementCategory(a) || "お知らせ",
       to: { name: "AnnouncementDetail", params: { id: a.id } },
     }))
     .sort(sortByDateDesc);

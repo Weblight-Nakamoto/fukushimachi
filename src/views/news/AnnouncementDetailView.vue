@@ -101,7 +101,7 @@
             </section>
 
             <!-- ボタンラベル / URL が設定されている場合のCTAボタン -->
-            <section v-if="ann.button_url" class="news-cta">
+            <section v-if="showNewsCta" class="news-cta">
               <a
                 class="btn btn-primary maru news-cta__btn"
                 :href="ann.button_url"
@@ -113,7 +113,7 @@
             </section>
 
             <!-- 施設から（category_id=5）のときだけ表示する単リンク -->
-            <section v-if="isFromFacility && ann.user_id" class="l-sec">
+            <section v-if="isFromFacility && facilityHasJobs && ann.user_id" class="l-sec">
               <router-link
                 class="facility-jobs-link"
                 :to="{
@@ -278,6 +278,8 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
+import { isFacilityAnnouncement, displayAnnouncementCategory } from "@/utils/announcementCategory";
+import { hasOpenFacilityJobs } from "@/utils/facilityJobAvailability";
 import { useRoute, useRouter } from "vue-router";
 import { http } from "@/api/http";
 // import JobCard from '@/components/jobs/JobCard.vue'
@@ -432,13 +434,30 @@ function closeViewer() {
 
 /* ===== 表示ヘルパー ===== */
 const dateText = computed(() => formatDate(ann.value.published_at));
-const categoryText = computed(() => ann.value.category_name || ann.value.category?.name || "");
+const categoryText = computed(() => displayAnnouncementCategory(ann.value));
 // 施設名の状態と表示用テキスト
 const facilityName = ref("");
 const facilityText = computed(() => facilityName.value || "");
 
 const relatedJobs = ref([]);
 const isFeature = computed(() => Number(ann.value.category_id) === 4);
+const isFromFacility = computed(() => isFacilityAnnouncement(ann.value));
+const facilityHasJobs = ref(false);
+// 施設・自治体の記事だけ、求人がない場合は記事下部の2つのCTAを隠す。
+// 事務局・特集の外部リンクまで誤って隠さない。
+const showNewsCta = computed(() =>
+  Boolean(ann.value.button_url) && (!isFromFacility.value || facilityHasJobs.value),
+);
+
+async function loadFacilityJobAvailability() {
+  facilityHasJobs.value = false;
+  if (!isFromFacility.value) return;
+  try {
+    facilityHasJobs.value = await hasOpenFacilityJobs(ann.value.user_id);
+  } catch (e) {
+    if (import.meta.env.DEV) console.warn("[facility-jobs] availability check failed", e);
+  }
+}
 
 async function loadRelatedJobs() {
   const cat = Number(ann.value.category_id);
@@ -512,8 +531,9 @@ async function recordAnnouncementView(announcementId) {
 
 /* ===== マウント ===== */
 async function reloadAll() {
+  facilityHasJobs.value = false;
   await loadDetail(); // ann を更新（←この中でSEOも更新する）
-  await loadRelatedJobs();
+  await Promise.all([loadRelatedJobs(), loadFacilityJobAvailability()]);
   startAuto();
   await recordAnnouncementView(newsId.value);
 }
@@ -585,9 +605,7 @@ watch(
   },
 );
 
-// カテゴリー=5（施設から）判定
-const isFromFacility = computed(() => Number(ann.value.category_id) === 5);
-console.log("ann.value?.category_id:", ann.value.category_id);
+// 施設・自治体カテゴリーの判定は表示名の新旧を含めて上部で共通化
 
 // 遷移先（施設の求人一覧）
 // ※クエリキーはAPI側の受け口に合わせてください（例: facility_user_id / information_id）
@@ -696,7 +714,7 @@ function onImgLoad(event, img) {
 const formatMoney = (v) =>
   v == null || v === "" || Number.isNaN(Number(v)) ? "-" : Number(v).toLocaleString("ja-JP");
 function salaryLabel(type, min, max) {
-  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月給 " : "";
+  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月額 " : "";
   const minStr = formatMoney(min);
   const hasMax = max != null && max !== "" && !Number.isNaN(Number(max));
   const maxStr = hasMax ? `〜${formatMoney(max)}` : "";

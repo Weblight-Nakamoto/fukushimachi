@@ -98,7 +98,7 @@
               </section>
 
               <!-- CTA（ボタンラベル/URL） -->
-              <section v-if="ann.button_url" class="news-cta">
+              <section v-if="showNewsCta" class="news-cta">
                 <a
                   class="btn btn-primary maru news-cta__btn"
                   :href="ann.button_url"
@@ -225,6 +225,8 @@
 
 <script setup>
 import { ref, computed, onMounted, onBeforeUnmount, watch } from "vue";
+import { isFacilityAnnouncement, displayAnnouncementCategory } from "@/utils/announcementCategory";
+import { hasOpenFacilityJobs } from "@/utils/facilityJobAvailability";
 import { useRoute } from "vue-router";
 import { http } from "@/api/http";
 // import AppHeader from "@/components/layout/AppHeader.vue";
@@ -282,9 +284,24 @@ const facilityText = computed(() => facilityName.value || "");
 
 const newsId = computed(() => Number(route.params.id));
 const isFeature = computed(() => Number(ann.value.category_id) === 4);
+const isFromFacility = computed(() => isFacilityAnnouncement(ann.value));
+const facilityHasJobs = ref(false);
+const showNewsCta = computed(() =>
+  Boolean(ann.value.button_url) && (!isFromFacility.value || facilityHasJobs.value),
+);
+
+async function loadFacilityJobAvailability() {
+  facilityHasJobs.value = false;
+  if (!isFromFacility.value) return;
+  try {
+    facilityHasJobs.value = await hasOpenFacilityJobs(ann.value.user_id);
+  } catch (e) {
+    if (import.meta.env.DEV) console.warn("[facility-jobs] preview check failed", e);
+  }
+}
 
 const dateText = computed(() => formatDate(ann.value.published_at));
-const categoryText = computed(() => ann.value.category_name || ann.value.category?.name || "");
+const categoryText = computed(() => displayAnnouncementCategory(ann.value));
 
 // const safeBodyHtml = computed(() => {
 //   const raw = String(ann.value.body || "");
@@ -427,9 +444,10 @@ async function loadDetail() {
 }
 
 async function reloadAll() {
+  facilityHasJobs.value = false;
   stopAuto();
   await loadDetail();
-  await loadRelatedJobs();
+  await Promise.all([loadRelatedJobs(), loadFacilityJobAvailability()]);
   startAuto();
 
   // ✅ プレビューでは閲覧記録しない（重要）
@@ -553,7 +571,7 @@ function imageUrl(p, idForFallback) {
 const formatMoney = (v) =>
   v == null || v === "" || Number.isNaN(Number(v)) ? "-" : Number(v).toLocaleString("ja-JP");
 function salaryLabel(type, min, max) {
-  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月給 " : "";
+  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月額 " : "";
   const minStr = formatMoney(min);
   const hasMax = max != null && max !== "" && !Number.isNaN(Number(max));
   const maxStr = hasMax ? `〜${formatMoney(max)}` : "";

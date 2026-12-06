@@ -1,15 +1,10 @@
 // vite.config.js
-import { defineConfig, loadEnv } from "vite";
+import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
 import { VitePWA } from "vite-plugin-pwa";
 import { fileURLToPath, URL } from "node:url";
-import { dirname } from "node:path";
 
-const __dirname = dirname(fileURLToPath(import.meta.url));
-
-export default defineConfig(({ mode }) => {
-  const env = loadEnv(mode, __dirname, "VITE_");
-  // const base = mode === 'production' ? '/app/' : '/'
+export default defineConfig(() => {
   const base = "/";
 
   return {
@@ -130,7 +125,7 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         "/api": {
-          target: env.VITE_API_BASE_URL || "http://localhost:3000",
+          target: "http://localhost:3000",
           changeOrigin: true,
         },
       },

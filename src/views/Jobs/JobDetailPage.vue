@@ -112,7 +112,7 @@
                   <dd>{{ jobPositionDisplay }}</dd>
                   <dt>学歴</dt>
                   <dd>{{ item.education_level_name || "-" }}</dd>
-                  <dt>基本給</dt>
+                  <dt>給与</dt>
                   <dd>
                     {{
                       salaryLabel(
@@ -121,10 +121,11 @@
                         item.base_salary_max,
                       )
                     }}円
+                    <p class="salary-note">※処遇改善手当以外の全ての手当を含む</p>
                   </dd>
                   <dt>処遇改善手当</dt>
                   <!-- <dd>{{ formatAllowance(item.treatment_allowance) }}</dd> -->
-                  <dd>{{ allowanceWithUnit(item.treatment_allowance) }}</dd>
+                  <dd>{{ monthlyAllowanceLabel(item.treatment_allowance) }}</dd>
                   <dt>昇給</dt>
                   <dd>{{ item.raise_text || "-" }}</dd>
                   <dt>賞与</dt>
@@ -157,6 +158,13 @@
                       (item.contact_last_name || "") + (item.contact_first_name || "") ||
                       "-"
                     }}
+                  </dd>
+                  <dt>電話番号</dt>
+                  <dd>
+                    <a v-if="item.phone" :href="`tel:${String(item.phone).replace(/[^0-9+]/g, '')}`">
+                      {{ item.phone }}
+                    </a>
+                    <template v-else>-</template>
                   </dd>
                 </dl>
 
@@ -446,6 +454,13 @@ const allowanceWithUnit = (val) => {
   // 数値（半角/全角）を含み、末尾が「円」「¥」で終わっていなければ付ける
   if (/[\d０-９]/.test(f) && !/[円¥]$/.test(f)) return `${f}円`;
   return f;
+};
+
+// 処遇改善手当だけに「月額」を付ける。未入力・なし等には付けない。
+const monthlyAllowanceLabel = (val) => {
+  const label = allowanceWithUnit(val);
+  if (label === "-" || !/[\d０-９]/.test(label)) return label;
+  return /^月額\s*/.test(label) ? label : `月額 ${label}`;
 };
 
 // 数値にカンマを付ける
@@ -996,6 +1011,7 @@ watch(
 </script>
 
 <style scoped>
+.salary-note { font-size: 12px; line-height: 1.6; margin: 5px 0 0; color: #555; }
 .job-detail {
   max-width: 900px;
   margin: 0 auto;

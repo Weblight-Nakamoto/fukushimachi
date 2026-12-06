@@ -308,7 +308,7 @@ const formatDate = (v) => {
 const formatMoney = (v) =>
   v == null || v === "" || Number.isNaN(Number(v)) ? "-" : Number(v).toLocaleString("ja-JP");
 const salaryLabel = (type, min, max) => {
-  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月給 " : "";
+  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月額 " : "";
   const minStr = formatMoney(min);
   const hasMax = max != null && max !== "" && !Number.isNaN(Number(max));
   return `${prefix}${minStr}${hasMax ? `〜${formatMoney(max)}` : ""}`;
@@ -425,7 +425,7 @@ onMounted(() => {
 
 const salaryDisplay = computed(() => {
   const type = props.item?.base_salary_type;
-  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月給 " : "";
+  const prefix = type === "hourly" ? "時給 " : type === "monthly" ? "月額 " : "";
 
   // 最大があるなら「〜」もそれっぽく伏せる
   const max = props.item?.base_salary_max;
